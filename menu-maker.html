@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#100e1c">
+<title>منيو المطعم</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap">
+<style>
+:root{--panel:#1b1830;--panel2:#262240;--line:rgba(255,255,255,.13);--txt:#f6f4ff;--muted:#a9a4c0;--a:#8b63f5;--b:#1fb8cc;--bad:#ff7d92;--good:#5fd4a0;--inbg:#0d0b17}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:#100e1c}
+body{margin:0;min-height:100vh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);font-family:Cairo,system-ui,sans-serif;color:var(--txt);background:#100e1c;-webkit-text-size-adjust:100%}
+.app{width:min(100%,700px);margin:0 auto;padding:14px 14px 40px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px}
+h1{font-size:20px;margin:4px 0 12px}
+h2{font-size:16px;font-weight:800;margin:0 0 6px}
+h3{font-size:15px;font-weight:800;margin:18px 0 8px}
+.sub{color:var(--muted);font-size:13px;margin:0 0 6px;line-height:1.8}
+label{display:block;color:var(--muted);font-size:13px;font-weight:700;margin:12px 0 5px}
+input{width:100%;min-width:0;border:1px solid var(--line);border-radius:11px;padding:11px;background:var(--inbg);color:var(--txt);font-size:16px;font-family:inherit;outline:none}
+input:focus{border-color:var(--b)}
+.item{display:grid;grid-template-columns:minmax(0,1fr) 84px 44px;gap:7px;margin-bottom:8px}
+.acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.acts>*{flex:1 1 140px}
+.btn{border:0;border-radius:12px;padding:12px;color:#fff;font-size:15px;font-weight:800;background:linear-gradient(120deg,var(--a),var(--b));min-height:46px;font-family:inherit;cursor:pointer}
+.btn.alt{background:var(--panel2);color:var(--txt);border:1px solid var(--line)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.del{border:1px solid var(--line);background:var(--panel2);color:var(--bad);border-radius:11px;font-size:16px;font-family:inherit;cursor:pointer;padding:0}
+.hint{font-size:12.5px;color:var(--muted);line-height:1.8;margin-top:6px}
+.prev{display:grid;place-items:center;background:#fff;border-radius:14px;min-height:170px;padding:10px;margin-top:12px}
+.prev img{width:100%;max-width:300px;height:auto;image-rendering:pixelated;display:block}
+.empty{color:#666;font-size:14px;text-align:center}
+.st{font-size:13px;min-height:18px;margin-top:8px;line-height:1.7}
+.st.er{color:var(--bad)}
+.st.ok{color:var(--good)}
+</style>
+</head>
+<body>
+<main class="app">
+  <h1>منيو المطعم</h1>
+
+  <div class="panel">
+    <h2>1) بيانات المنيو</h2>
+    <p class="sub">اكتب الأصناف وحمّل ملف المنيو، وارفعه على موقعك.</p>
+    <label>اسم المطعم</label><input id="rn" autocomplete="off">
+    <label>وصف قصير</label><input id="rd" autocomplete="off">
+    <label>العملة</label><input id="cu" value="ج.م">
+    <h3>الأصناف</h3>
+    <div id="items"></div>
+    <div class="acts">
+      <button class="btn alt" id="add" type="button">+ إضافة صنف</button>
+      <button class="btn" id="exp" type="button">تحميل ملف المنيو</button>
+    </div>
+    <div class="acts"><button class="btn alt" id="cp" type="button">نسخ كود المنيو</button></div>
+    <div class="st" id="st1"></div>
+  </div>
+
+  <div class="panel">
+    <h2>2) كود QR للمنيو</h2>
+    <label>رابط المنيو بعد ما ترفعه</label>
+    <input id="mu" dir="ltr" inputmode="url" placeholder="https://your-site.com/menu.html">
+    <div class="hint">الكود هيفتح الرابط ده لما الزبون يمسحه.</div>
+    <div class="acts">
+      <button class="btn" id="mk" type="button">إنشاء الكود</button>
+      <button class="btn alt" id="dl" type="button" disabled>حفظ الصورة</button>
+    </div>
+    <div class="prev" id="prev"><div class="empty">الكود هيظهر هنا</div></div>
+    <div class="hint">لو زرار الحفظ مشتغلش، اضغط على الكود ضغطة طويلة واختار حفظ الصورة.</div>
+    <div class="st" id="st2"></div>
+  </div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)},last=null,KEY='kodely_menu',box=$('items');
+
+function msg(id,t,c){var s=$(id);s.textContent=t||'';s.className='st'+(c?' '+c:'')}
+function h(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function download(url,name){var a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove()}
+
+function drawQR(text,size,lvl){
+  qrcode.stringToBytes=function(s){
+    var b=unescape(encodeURIComponent(s)),a=[];
+    for(var i=0;i<b.length;i++)a.push(b.charCodeAt(i));
+    return a;
+  };
+  var qr=qrcode(0,lvl);qr.addData(text,'Byte');qr.make();
+  var n=qr.getModuleCount(),q=4,t=n+q*2,cs=Math.max(2,Math.floor(size/t));
+  var c=document.createElement('canvas');c.width=c.height=cs*t;
+  var x=c.getContext('2d');x.fillStyle='#ffffff';x.fillRect(0,0,c.width,c.height);x.fillStyle='#111111';
+  for(var r=0;r<n;r++)for(var k=0;k<n;k++)if(qr.isDark(r,k))x.fillRect((k+q)*cs,(r+q)*cs,cs,cs);
+  return c;
+}
+
+var timer=null;
+function persist(){
+  clearTimeout(timer);
+  timer=setTimeout(function(){
+    try{
+      var items=[];
+      [].forEach.call(box.children,function(r){items.push([r.querySelector('.in-n').value,r.querySelector('.in-p').value])});
+      localStorage.setItem(KEY,JSON.stringify({rn:$('rn').value,rd:$('rd').value,cu:$('cu').value,mu:$('mu').value,items:items}));
+    }catch(e){}
+  },400);
+}
+
+function addRow(n,p){
+  var r=document.createElement('div');r.className='item';
+  var i1=document.createElement('input');i1.className='in-n';i1.placeholder='اسم الصنف';i1.dir='auto';i1.value=n||'';
+  var i2=document.createElement('input');i2.className='in-p';i2.placeholder='السعر';i2.setAttribute('inputmode','decimal');i2.dir='ltr';i2.value=p||'';
+  var x=document.createElement('button');x.className='del';x.type='button';x.textContent='✕';
+  x.onclick=function(){r.remove();persist()};
+  i1.oninput=i2.oninput=persist;
+  r.appendChild(i1);r.appendChild(i2);r.appendChild(x);box.appendChild(r);
+}
+
+function getItems(){
+  var a=[];
+  [].forEach.call(box.children,function(r){
+    var n=r.querySelector('.in-n').value.trim(),p=r.querySelector('.in-p').value.trim();
+    if(n)a.push({n:n,p:p});
+  });
+  return a;
+}
+
+function buildHtml(){
+  var name=$('rn').value.trim(),desc=$('rd').value.trim(),cu=$('cu').value.trim(),its=getItems();
+  if(!name){msg('st1','اكتب اسم المطعم.','er');return null}
+  if(!its.length){msg('st1','ضيف صنف واحد على الأقل.','er');return null}
+  var rows=its.map(function(i){
+    return '<div class="it"><span>'+h(i.n)+'</span><b>'+(i.p?h(i.p)+' '+h(cu):'')+'</b></div>';
+  }).join('\n');
+  return '<!doctype html>\n<html lang="ar" dir="rtl">\n<head>\n<meta charset="utf-8">\n'
+  +'<meta name="viewport" content="width=device-width,initial-scale=1">\n'
+  +'<meta name="theme-color" content="#100e1c">\n'
+  +'<title>'+h(name)+'</title>\n'
+  +'<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800&display=swap">\n<style>\n'
+  +'*{box-sizing:border-box}\n'
+  +'body{margin:0;background:#100e1c;color:#f6f4ff;font-family:Cairo,system-ui,sans-serif;padding:16px;font-size:16px;-webkit-text-size-adjust:100%}\n'
+  +'.w{max-width:600px;margin:0 auto}\n'
+  +'h1{margin:8px 0 4px;font-size:26px}\n'
+  +'p{margin:0 0 16px;color:#a9a4c0;font-size:14px;line-height:1.7}\n'
+  +'.it{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#1b1830;border:1px solid rgba(255,255,255,.13);border-radius:14px;padding:14px;margin-bottom:8px}\n'
+  +'.it span{min-width:0;overflow-wrap:anywhere}\n'
+  +'.it b{color:#1fb8cc;white-space:nowrap}\n'
+  +'</style>\n</head>\n<body>\n<div class="w">\n<h1>'+h(name)+'</h1>\n'+(desc?'<p>'+h(desc)+'</p>\n':'')+rows+'\n</div>\n</body>\n</html>';
+}
+
+$('add').onclick=function(){addRow();persist()};
+
+$('exp').onclick=function(){
+  msg('st1','');
+  var t=buildHtml();if(!t)return;
+  var b=new Blob([t],{type:'text/html;charset=utf-8'}),u=URL.createObjectURL(b);
+  download(u,'menu.html');setTimeout(function(){URL.revokeObjectURL(u)},4000);
+  msg('st1','تم تجهيز menu.html. ارفعه على موقعك.','ok');
+};
+
+$('cp').onclick=function(){
+  msg('st1','');
+  var t=buildHtml();if(!t)return;
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(t).then(function(){msg('st1','تم نسخ الكود.','ok')},function(){msg('st1','النسخ مش متاح هنا. استخدم تحميل الملف.','er')});
+  }else msg('st1','النسخ مش متاح هنا. استخدم تحميل الملف.','er');
+};
+
+$('mk').onclick=function(){
+  msg('st2','');
+  if(typeof qrcode==='undefined'){msg('st2','مكتبة QR مش متحملة. اتأكد من النت.','er');return}
+  var u=$('mu').value.trim();
+  if(!/^https?:\/\/.+\..+/i.test(u)){msg('st2','اكتب رابط صحيح يبدأ بـ https://','er');return}
+  var prev=$('prev'),c=null;last=null;$('dl').disabled=true;
+  try{c=drawQR(u,320,'M')}catch(e){c=null}
+  if(!c){msg('st2','الرابط طويل أوي. استخدم رابط أقصر.','er');return}
+  last=c.toDataURL('image/png');
+  var im=document.createElement('img');im.src=last;im.alt='QR';
+  prev.innerHTML='';prev.appendChild(im);
+  $('dl').disabled=false;
+  msg('st2','تم إنشاء الكود.','ok');
+};
+
+$('dl').onclick=function(){if(last)download(last,'kodely-menu-qr.png')};
+
+['rn','rd','cu','mu'].forEach(function(id){$(id).oninput=persist});
+
+try{
+  var d=JSON.parse(localStorage.getItem(KEY)||'null');
+  if(d){
+    $('rn').value=d.rn||'';$('rd').value=d.rd||'';$('cu').value=d.cu||'ج.م';$('mu').value=d.mu||'';
+    (d.items||[]).forEach(function(i){addRow(i[0],i[1])});
+  }
+}catch(e){}
+if(!box.children.length){addRow();addRow();addRow()}
+})();
+</script>
+</body>
+</html>
